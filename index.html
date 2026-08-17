@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>โปรแกรมจัดตารางเวร</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#202534;--muted:#6b7280;--line:#d9dce6;--accent:#6d5dfc;--accent2:#efeefe;--danger:#b42318;--dangerbg:#fff0ee;--ok:#067647;--okbg:#ecfdf3;--holiday:#fff4d6;--weekend:#fff8ef;--night:#f3efff;--regular:#edf9f1;--ot:#eef6ff}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans Thai",Tahoma,Arial,sans-serif}
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(10px)}
+.wrap{max-width:1700px;margin:auto;padding:14px}.head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:clamp(21px,4vw,34px);margin:0}.sub{font-size:13px;color:var(--muted);margin-top:4px}.version{font-size:12px;color:var(--muted)}
+.card,.controls{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px rgba(30,40,70,.05)}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px;margin:14px 0}.field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700}.field select,.field input{min-height:43px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 10px;font-size:16px;color:var(--text)}button{min-height:43px;border:0;border-radius:11px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}.primary{background:var(--accent);color:#fff}.secondary{background:#edeef3;color:var(--text)}.danger{background:#fee4e2;color:var(--danger)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);gap:14px}@media(max-width:980px){.grid2{grid-template-columns:1fr}}.card{padding:14px}h2,h3{margin:0 0 10px}.small{font-size:12px;color:var(--muted);line-height:1.55}.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:7px}.person{display:grid;grid-template-columns:33px 1fr;gap:6px;align-items:center}.person b{text-align:center;font-size:13px}.person input{width:100%;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px}
+.rule{padding:9px 10px;border-radius:10px;background:#f7f7fb;margin:6px 0;font-size:13px;line-height:1.55}.rule b{color:#4d3ed7}.holiday-box{margin-top:12px;border-top:1px solid var(--line);padding-top:11px}.holiday-tools{display:flex;gap:7px;flex-wrap:wrap;align-items:end}.holiday-tools input{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:16px}.holiday-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.holiday-chip{background:var(--holiday);border:1px solid #f0d88c;border-radius:999px;padding:6px 9px;font-size:12px}.holiday-chip button{min-height:auto;padding:0 0 0 7px;background:transparent;color:var(--danger);font-size:14px}
+.status{margin:14px 0 0;padding:10px 12px;border-radius:11px;background:#eef2ff;font-size:14px;line-height:1.45}.status.ok{background:var(--okbg);color:var(--ok)}.status.bad{background:var(--dangerbg);color:var(--danger)}
+.table-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:15px;background:#fff;margin-top:12px;max-height:72vh}.schedule{border-collapse:separate;border-spacing:0;min-width:1900px;width:100%;font-size:11px}.schedule th,.schedule td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;min-width:95px;text-align:center;vertical-align:middle}.schedule thead th{position:sticky;top:0;background:#f1f2f6;z-index:5}.schedule thead tr:nth-child(2) th{top:35px}.schedule th:first-child,.schedule td:first-child{position:sticky;left:0;z-index:4;min-width:92px;background:#fff}.schedule thead th:first-child{z-index:8;background:#f1f2f6}.schedule tr.weekend td{background:var(--weekend)}.schedule tr.holiday td{background:var(--holiday)}.schedule tr.weekend td:first-child{background:#ffefd9}.schedule tr.holiday td:first-child{background:#ffe6a8}.schedule td.night{background:var(--night)!important}.schedule td.regular{background:var(--regular)!important}.schedule td.ot{background:var(--ot)!important}.cell select{width:100%;font-size:11px;border:1px solid transparent;border-radius:6px;padding:5px 2px;background:transparent;color:#252936}.cell select:focus{border-color:var(--accent);background:#fff;outline:0}.conflict{box-shadow:inset 0 0 0 2px #f04438!important;background:#fff1f0!important}
+.summary-wrap{overflow:auto}.summary{border-collapse:collapse;width:100%;min-width:900px;font-size:12px}.summary th,.summary td{border-bottom:1px solid var(--line);padding:7px;text-align:center}.summary th:nth-child(2),.summary td:nth-child(2){text-align:left;position:sticky;left:0;background:#fff}.metric-good{font-weight:800;color:var(--ok)}.metric-warn{font-weight:800;color:#b54708}.footer-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+@media(max-width:650px){.wrap{padding:10px}.controls{gap:7px}.controls button{flex:1 1 calc(50% - 7px)}.field{flex:1 1 42%}.card{padding:11px}.roster{grid-template-columns:1fr 1fr}.person{grid-template-columns:28px 1fr}.person input{font-size:13px}.table-wrap{max-height:68vh}}
+</style>
+</head>
+<body>
+<header><div class="wrap head"><div><h1>โปรแกรมรันตารางเวร</h1><div class="sub">จัดเวรอัตโนมัติ • ไม่ซ้ำในวันเดียวกัน • พักหลังเวรบ่าย–ดึก • เฉลี่ยเวร/OT</div></div><div class="version">V5</div></div></header>
+<main class="wrap">
+<section class="controls">
+<label class="field">เดือน<select id="month"><option value="0">มกราคม</option><option value="1">กุมภาพันธ์</option><option value="2">มีนาคม</option><option value="3">เมษายน</option><option value="4">พฤษภาคม</option><option value="5">มิถุนายน</option><option value="6">กรกฎาคม</option><option value="7">สิงหาคม</option><option value="8">กันยายน</option><option value="9">ตุลาคม</option><option value="10">พฤศจิกายน</option><option value="11">ธันวาคม</option></select></label>
+<label class="field">ปี พ.ศ.<input id="year" type="number" min="2560" max="2700" inputmode="numeric"></label>
+<button type="button" class="primary" id="generate">รันตารางเวร</button>
+<button type="button" class="secondary" id="validate">ตรวจตาราง</button>
+<button type="button" class="secondary" id="exportCsv">ส่งออก CSV</button>
+<button type="button" class="danger" id="clear">ล้างตาราง</button>
+</section>
+
+<section class="grid2">
+<div class="card"><h3>รายชื่อบุคลากร 1–28</h3><div class="small" style="margin-bottom:8px">แก้ชื่อได้โดยตรง ระบบจะจำรายชื่อไว้ในอุปกรณ์นี้</div><div class="roster" id="roster"></div></div>
+<div class="card"><h3>กติกาหลัก</h3>
+<div class="rule"><b>1.</b> วันเดียวกัน/แถวเดียวกัน คนเดียวกันห้ามถูกจัดซ้ำ</div>
+<div class="rule"><b>2.</b> ผู้ที่ขึ้นเวรบ่าย–ดึก 16:00–08:00 วันถัดไปห้ามเวรหรือ OT อื่นทั้งหมด</div>
+<div class="rule"><b>3.</b> อนุญาต “บ่าย–ดึกต่อบ่าย–ดึก” ในช่วง ศุกร์→เสาร์, เสาร์→อาทิตย์ และช่วงวันหยุดนักขัตฤกษ์ที่ต่อเนื่องกัน</div>
+<div class="rule"><b>4.</b> หลังคืนวันอาทิตย์ หรือหลังวันหยุดนักขัตฤกษ์ ถ้าวันถัดไปเป็นวันทำงาน จะถูกล็อกจากเวร/OT ทั้งหมด</div>
+<div class="rule"><b>5.</b> โปรแกรมเฉลี่ย <b>แต่ละประเภทเวรและ OT</b> ให้ใกล้เคียงกันก่อน แล้วจึงเฉลี่ยจำนวนรวม</div>
+<div class="rule"><b>6.</b> เวลาราชการ จ.–ศ. 08:00–16:00 เป็นงานประจำ; ตารางนี้ใช้โครงสร้างเวรตามต้นฉบับ</div>
+<div class="holiday-box"><b>วันหยุดนักขัตฤกษ์ / วันหยุดพิเศษ</b><div class="small">เพิ่มวันที่ของเดือนที่กำลังจัด เพื่อให้ระบบใช้กติกาวันหยุดอัตโนมัติ</div><div class="holiday-tools"><label class="field">วันที่<input id="holidayDate" type="date"></label><button type="button" class="secondary" id="addHoliday">+ เพิ่มวันหยุด</button></div><div class="holiday-list" id="holidayList"></div></div>
+</div>
+</section>
+
+<div id="status" class="status ok">ระบบพร้อมใช้งาน</div>
+<div class="table-wrap"><table class="schedule" id="schedule"></table></div>
+<section class="card" style="margin-top:14px"><h3>สรุปความสมดุลของเวร</h3><div class="summary-wrap" id="summary"></div><div class="footer-note">การ “เฉลี่ยเท่ากัน” หมายถึงระบบจะลดส่วนต่างของแต่ละประเภทให้ต่ำที่สุดเท่าที่เงื่อนไขพักและจำนวนช่องเวรอนุญาต หากจำนวนช่องหาร 28 ไม่ลงตัว บางคนอาจต่างกัน 1 ครั้ง</div></section>
+</main>
+<script>
+(function(){
+'use strict';
+var TH_MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+var DAY_TH=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+var slots=[
+{id:'d1',label:'เวร1',time:'นอกเวลา',type:'duty'},
+{id:'d2',label:'เวร2',time:'นอกเวลา',type:'duty'},
+{id:'ot1',label:'OT1',time:'นอกเวลา',type:'ot'},
+{id:'ot2',label:'OT2',time:'นอกเวลา',type:'ot'},
+{id:'s1a',label:'SDMC1 เช้า',time:'08:00–16:00',type:'regular'},
+{id:'s1n',label:'SDMC1 บ่าย–ดึก',time:'16:00–08:00',type:'night'},
+{id:'s2a',label:'SDMC2 เช้า',time:'08:00–16:00',type:'regular'},
+{id:'s2n',label:'SDMC2 บ่าย–ดึก',time:'16:00–08:00',type:'night'},
+{id:'s3a',label:'SDMC3 เช้า',time:'08:00–16:00',type:'regular'},
+{id:'s3n',label:'SDMC3 บ่าย–ดึก',time:'16:00–08:00',type:'night'},
+{id:'s4a',label:'SDMC4 เช้า',time:'08:00–16:00',type:'regular'},
+{id:'s4n',label:'SDMC4 บ่าย–ดึก',time:'16:00–08:00',type:'night'},
+{id:'s5',label:'SDMC5 เช้า–บ่าย',time:'07:00–23:00',type:'long'},
+{id:'s6',label:'SDMC6 เช้า–บ่าย',time:'07:00–23:00',type:'long'},
+{id:'s7',label:'SDMC7 บ่าย',time:'16:00–24:00',type:'evening'},
+{id:'s8',label:'SDMC8 บ่าย',time:'16:00–24:00',type:'evening'},
+{id:'e1',label:'Extra Premium 1',time:'',type:'extra'},
+{id:'e2',label:'Extra Premium 2',time:'',type:'extra'},
+{id:'e3',label:'Extra Premium 3',time:'',type:'extra'}
+];
+var assignments={};
+var holidays={};
+function byId(id){return document.getElementById(id)}
+function pad2(n){return n<10?'0'+n:String(n)}
+function ymKey(){return String(byId('year').value)+'-'+pad2(Number(byId('month').value)+1)}
+function storageGet(k,def){try{var x=localStorage.getItem(k);return x?JSON.parse(x):def}catch(e){return def}}
+function storageSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function defaultNames(){var a=[],i;for(i=1;i<=28;i++)a.push('บุคลากร '+i);return a}
+function setupRoster(){var names=storageGet('roster28_v5',defaultNames()),el=byId('roster'),i,d,input;el.innerHTML='';for(i=0;i<28;i++){d=document.createElement('label');d.className='person';d.innerHTML='<b>'+(i+1)+'</b><input data-i="'+i+'" value="'+escapeHtml(names[i]||('บุคลากร '+(i+1)))+'">';input=d.getElementsByTagName('input')[0];input.onchange=function(){saveNames();renderSchedule()};el.appendChild(d)}}
+function getNames(){var ins=byId('roster').getElementsByTagName('input'),a=[],i,v;for(i=0;i<ins.length;i++){v=ins[i].value.replace(/^\s+|\s+$/g,'');a.push(v||('บุคลากร '+(i+1)))}return a}
+function saveNames(){storageSet('roster28_v5',getNames())}
+function setupDate(){var d=new Date();byId('month').value=String(d.getMonth());byId('year').value=String(d.getFullYear()+543)}
+function gregorianYear(){return Number(byId('year').value)-543}
+function daysInMonth(){return new Date(gregorianYear(),Number(byId('month').value)+1,0).getDate()}
+function akey(day,slotId){return String(day)+'|'+slotId}
+function dateIso(day){return String(gregorianYear())+'-'+pad2(Number(byId('month').value)+1)+'-'+pad2(day)}
+function loadHolidays(){holidays=storageGet('holidays_'+ymKey(),{});renderHolidays()}
+function saveHolidays(){storageSet('holidays_'+ymKey(),holidays)}
+function isHoliday(day){return !!holidays[dateIso(day)]}
+function isWeekend(day){var dow=new Date(gregorianYear(),Number(byId('month').value),day).getDay();return dow===0||dow===6}
+function isNonWorkDay(day){return isWeekend(day)||isHoliday(day)}
+function renderHolidays(){var el=byId('holidayList'),keys=[],k,i,chip;for(k in holidays){if(holidays.hasOwnProperty(k)&&holidays[k])keys.push(k)}keys.sort();el.innerHTML='';if(!keys.length){el.innerHTML='<span class="small">ยังไม่ได้เพิ่มวันหยุด</span>';return}for(i=0;i<keys.length;i++){chip=document.createElement('span');chip.className='holiday-chip';chip.innerHTML=keys[i]+' <button type="button" data-date="'+keys[i]+'">×</button>';chip.getElementsByTagName('button')[0].onclick=function(){delete holidays[this.getAttribute('data-date')];saveHolidays();renderHolidays();renderSchedule()};el.appendChild(chip)}}
+function addHoliday(){var v=byId('holidayDate').value;if(!v){setStatus('กรุณาเลือกวันที่วันหยุดก่อน',false);return}var expected=String(gregorianYear())+'-'+pad2(Number(byId('month').value)+1)+'-';if(v.indexOf(expected)!==0){setStatus('วันที่ที่เพิ่มต้องอยู่ในเดือน/ปีที่กำลังจัดตาราง',false);return}holidays[v]=true;saveHolidays();renderHolidays();renderSchedule();setStatus('เพิ่มวันหยุด '+v+' แล้ว',true)}
+function personOptions(selected){var names=getNames(),html='<option value="">—</option>',i,sel;for(i=0;i<names.length;i++){sel=String(i)===String(selected)?' selected':'';html+='<option value="'+i+'"'+sel+'>'+(i+1)+'.'+escapeHtml(names[i])+'</option>'}return html}
+function renderSchedule(){var y=gregorianYear(),m=Number(byId('month').value),n=daysInMonth(),t=byId('schedule'),html='<thead><tr><th rowspan="2">วันที่</th>',i,d,dow,rowClass,s,v,tdClass;for(i=0;i<slots.length;i++){s=slots[i];html+='<th>'+s.label+'</th>'}html+='</tr><tr>';for(i=0;i<slots.length;i++){html+='<th>'+(slots[i].time||'—')+'</th>'}html+='</tr></thead><tbody>';for(d=1;d<=n;d++){dow=new Date(y,m,d).getDay();rowClass=isHoliday(d)?'holiday':((dow===0||dow===6)?'weekend':'');html+='<tr class="'+rowClass+'"><td><b>'+DAY_TH[dow]+' '+d+'</b>'+(isHoliday(d)?'<div style="font-size:9px">นักขัตฤกษ์</div>':'')+'</td>';for(i=0;i<slots.length;i++){s=slots[i];v=assignments[akey(d,s.id)];if(v===undefined||v===null)v='';tdClass='cell';if(s.type==='night')tdClass+=' night';if(s.type==='regular')tdClass+=' regular';if(s.type==='ot')tdClass+=' ot';html+='<td class="'+tdClass+'" data-day="'+d+'" data-slot="'+s.id+'"><select>'+personOptions(v)+'</select></td>'}html+='</tr>'}html+='</tbody>';t.innerHTML=html;var sels=t.getElementsByTagName('select');for(i=0;i<sels.length;i++){sels[i].onchange=function(){var td=this.parentNode;assignments[akey(Number(td.getAttribute('data-day')),td.getAttribute('data-slot'))]=this.value;validate(false);updateSummary()}}validate(false);updateSummary()}
+function slotById(id){var i;for(i=0;i<slots.length;i++)if(slots[i].id===id)return slots[i];return null}
+function peopleOnDay(day){var used={},i,v;for(i=0;i<slots.length;i++){v=assignments[akey(day,slots[i].id)];if(v!==undefined&&v!==null&&v!=='')used[String(v)]=true}return used}
+function personHadNight(person,day){var i,v;for(i=0;i<slots.length;i++){if(slots[i].type==='night'){v=assignments[akey(day,slots[i].id)];if(String(v)===String(person))return true}}return false}
+function canContinueNight(prevDay,currentDay){if(prevDay<1)return false;var y=gregorianYear(),m=Number(byId('month').value),prevDow=new Date(y,m,prevDay).getDay();
+  /* ศุกร์->เสาร์, เสาร์->อาทิตย์ */
+  if((prevDow===5 && new Date(y,m,currentDay).getDay()===6)||(prevDow===6 && new Date(y,m,currentDay).getDay()===0))return true;
+  /* ช่วงวันหยุด: อนุญาตให้ต่อเวรบ่าย-ดึกเมื่อ "วันปัจจุบัน" เป็นวันหยุด/สุดสัปดาห์ และคืนก่อนหน้าเป็นวันหยุดหรือวันศุกร์/เสาร์ */
+  if(isNonWorkDay(currentDay) && (isHoliday(prevDay)||prevDow===5||prevDow===6))return true;
+  return false}
+function isEligible(person,day,slot){var used=peopleOnDay(day);if(used[String(person)])return false;if(day>1 && personHadNight(person,day-1)){if(slot.type==='night' && canContinueNight(day-1,day))return true;return false}return true}
+function zeroCounts(){var names=getNames(),obj={total:[],bySlot:{}},i,j;for(i=0;i<names.length;i++)obj.total[i]=0;for(j=0;j<slots.length;j++){obj.bySlot[slots[j].id]=[];for(i=0;i<names.length;i++)obj.bySlot[slots[j].id][i]=0}return obj}
+function shuffled(a){var b=a.slice(),i,j,x;for(i=b.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));x=b[i];b[i]=b[j];b[j]=x}return b}
+function chooseCandidate(candidates,slot,counts){if(!candidates.length)return null;var minSlot=999999,minTotal=999999,stage=[],i,p,val;for(i=0;i<candidates.length;i++){p=candidates[i];val=counts.bySlot[slot.id][p];if(val<minSlot)minSlot=val}for(i=0;i<candidates.length;i++){p=candidates[i];if(counts.bySlot[slot.id][p]===minSlot)stage.push(p)}for(i=0;i<stage.length;i++){p=stage[i];if(counts.total[p]<minTotal)minTotal=counts.total[p]}var best=[];for(i=0;i<stage.length;i++){p=stage[i];if(counts.total[p]===minTotal)best.push(p)}best=shuffled(best);return best[0]}
+function generate(){try{assignments={};var names=getNames(),counts=zeroCounts(),n=daysInMonth(),d,i,p,cands,slot,order,idx;
+  for(d=1;d<=n;d++){
+    /* จัด night ก่อน เพื่อให้กติกาพักถูกใช้ตั้งแต่ต้น จากนั้น OT/เวรอื่น */
+    order=[];for(i=0;i<slots.length;i++)if(slots[i].type==='night')order.push(slots[i]);for(i=0;i<slots.length;i++)if(slots[i].type!=='night')order.push(slots[i]);
+    for(idx=0;idx<order.length;idx++){slot=order[idx];cands=[];for(p=0;p<names.length;p++){if(isEligible(p,d,slot))cands.push(p)}if(!cands.length)continue;p=chooseCandidate(cands,slot,counts);if(p===null||p===undefined)continue;assignments[akey(d,slot.id)]=String(p);counts.bySlot[slot.id][p]++;counts.total[p]++}
+  }
+  renderSchedule();var e=validate(false);if(e)setStatus('รันเสร็จ แต่พบข้อขัดแย้ง '+e+' จุด กรุณาตรวจช่องสีแดง',false);else setStatus('รันตารางเสร็จแล้ว ✓ ไม่ซ้ำในวันเดียวกัน และใช้กติกาพักหลังเวรบ่าย–ดึกแล้ว',true)
+}catch(err){setStatus('เกิดข้อผิดพลาด: '+(err.message||String(err)),false)}}
+function mark(day,slotId){var q='td[data-day="'+day+'"][data-slot="'+slotId+'"]',el=document.querySelector(q);if(el)el.className+=' conflict'}
+function validate(show){var bad=document.querySelectorAll('.conflict'),i,d,s,v,seen={},errors=0,n=daysInMonth(),prevNight={},allow;for(i=0;i<bad.length;i++)bad[i].classList.remove('conflict');for(d=1;d<=n;d++){seen={};for(i=0;i<slots.length;i++){s=slots[i];v=assignments[akey(d,s.id)];if(v===undefined||v===null||v==='')continue;if(seen[String(v)]){mark(d,s.id);mark(d,seen[String(v)]);errors++}else seen[String(v)]=s.id}
+  if(d>1){prevNight={};for(i=0;i<slots.length;i++){s=slots[i];if(s.type==='night'){v=assignments[akey(d-1,s.id)];if(v!==undefined&&v!==null&&v!=='')prevNight[String(v)]=true}}
+    for(i=0;i<slots.length;i++){s=slots[i];v=assignments[akey(d,s.id)];if(v===undefined||v===null||v==='')continue;if(prevNight[String(v)]){allow=(s.type==='night'&&canContinueNight(d-1,d));if(!allow){mark(d,s.id);errors++}}}
+  }}if(show){if(errors)setStatus('พบข้อขัดแย้ง '+errors+' จุด — ตรวจช่องสีแดง',false);else setStatus('ตรวจแล้ว ไม่พบข้อขัดแย้ง',true)}return errors}
+function calculateCounts(){var names=getNames(),counts=zeroCounts(),k,v,p,parts,slotId;if(!Object.keys){return counts}for(k in assignments){if(assignments.hasOwnProperty(k)){v=assignments[k];if(v===undefined||v===null||v==='')continue;p=Number(v);parts=k.split('|');slotId=parts[1];if(counts.bySlot[slotId])counts.bySlot[slotId][p]++;counts.total[p]++}}return counts}
+function updateSummary(){var names=getNames(),counts=calculateCounts(),html='<table class="summary"><thead><tr><th>#</th><th>ชื่อ</th><th>รวม</th>',i,j,min,max,diff;for(j=0;j<slots.length;j++)html+='<th>'+slots[j].label+'</th>';html+='</tr></thead><tbody>';for(i=0;i<names.length;i++){html+='<tr><td>'+(i+1)+'</td><td>'+escapeHtml(names[i])+'</td><td><b>'+counts.total[i]+'</b></td>';for(j=0;j<slots.length;j++)html+='<td>'+counts.bySlot[slots[j].id][i]+'</td>';html+='</tr>'}html+='</tbody></table><div class="small" style="margin-top:8px"><b>ส่วนต่างแต่ละเวร (มากสุด−น้อยสุด):</b> ';for(j=0;j<slots.length;j++){min=999999;max=-1;for(i=0;i<names.length;i++){if(counts.bySlot[slots[j].id][i]<min)min=counts.bySlot[slots[j].id][i];if(counts.bySlot[slots[j].id][i]>max)max=counts.bySlot[slots[j].id][i]}diff=max-min;html+='<span class="'+(diff<=1?'metric-good':'metric-warn')+'">'+slots[j].label+' '+diff+'</span>'+(j<slots.length-1?' • ':'')}html+='</div>';byId('summary').innerHTML=html}
+function exportCsv(){var names=getNames(),n=daysInMonth(),rows=[],d,i,s,v,row,csv,k,blob,a,url;row=['วันที่','วันหยุด'];for(i=0;i<slots.length;i++)row.push(slots[i].label+' '+slots[i].time);rows.push(row);for(d=1;d<=n;d++){row=[d,isHoliday(d)?'วันหยุด':''];for(i=0;i<slots.length;i++){s=slots[i];v=assignments[akey(d,s.id)];row.push((v===undefined||v===null||v==='')?'':((Number(v)+1)+'.'+names[Number(v)]))}rows.push(row)}csv='\ufeff';for(i=0;i<rows.length;i++){for(k=0;k<rows[i].length;k++){if(k)csv+=',';csv+='"'+String(rows[i][k]).replace(/"/g,'""')+'"'}csv+='\n'}blob=new Blob([csv],{type:'text/csv;charset=utf-8'});a=document.createElement('a');url=URL.createObjectURL(blob);a.href=url;a.download='ตารางเวร_'+TH_MONTHS[Number(byId('month').value)]+'_'+byId('year').value+'.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(url)},1000)}
+function setStatus(txt,ok){var el=byId('status');el.innerHTML=escapeHtml(txt);el.className='status '+(ok?'ok':'bad')}
+function clearAll(){if(window.confirm('ล้างตารางเวรของเดือนนี้ทั้งหมด?')){assignments={};renderSchedule();setStatus('ล้างตารางแล้ว',true)}}
+byId('generate').onclick=generate;byId('validate').onclick=function(){validate(true)};byId('exportCsv').onclick=exportCsv;byId('clear').onclick=clearAll;byId('addHoliday').onclick=addHoliday;byId('month').onchange=function(){assignments={};loadHolidays();renderSchedule()};byId('year').onchange=function(){assignments={};loadHolidays();renderSchedule()};
+window.onerror=function(msg){setStatus('JavaScript error: '+msg,false)};
+setupRoster();setupDate();loadHolidays();renderSchedule();setStatus('ระบบพร้อมใช้งาน — เพิ่มวันหยุด (ถ้ามี) แล้วกด “รันตารางเวร”',true);
+})();
+</script>
+</body>
+</html>
