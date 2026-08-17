@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.95);border-
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body>
-<header><div class="header-wrap"><div><h1>โปรแกรมรันตารางเวร</h1><div class="header-sub">จัดเวรอัตโนมัติ • ไม่ซ้ำในวันเดียวกัน • อ้างอิงเดือนก่อน • เฉลี่ยเวร/OT</div></div><div class="version">V14 • รูปแบบ V5</div></div></header>
+<header><div class="header-wrap"><div><h1>โปรแกรมรันตารางเวร</h1><div class="header-sub">จัดเวรอัตโนมัติ • ไม่ซ้ำในวันเดียวกัน • อ้างอิงเดือนก่อน • เฉลี่ยเวร/OT</div></div><div class="version">V15 • รูปแบบ V5</div></div></header>
 <div class="app">
   <div class="panel no-print">
     <div class="toolbar">
@@ -43,6 +43,12 @@ header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.95);border-
 
   <div id="status" class="status ok">กำลังเริ่มระบบ...</div>
   <div class="sheet-wrap"><table id="sheet" class="sheet"></table></div>
+
+  <div class="panel no-print" style="margin-top:10px">
+    <div class="section-title">หมายเหตุท้ายตาราง PDF</div>
+    <div class="muted">ข้อความนี้จะแสดงที่มุมซ้ายล่างของไฟล์ PDF โดยเว้นระยะจากตาราง และสามารถแก้ไขได้ทุกครั้งก่อนบันทึก</div>
+    <textarea id="pdfNote" rows="3" style="width:100%;margin-top:8px;min-height:78px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;resize:vertical" placeholder="หมายเหตุ: ..."></textarea>
+  </div>
 
   <div class="panel no-print" style="margin-top:10px">
     <div class="section-title">รายชื่อบุคลากร</div>
@@ -115,7 +121,7 @@ var SLOTS=[
  {id:'e3',group:'Extra',sub:'',time:'Premium 3',type:'daily'}
 ];
 var EXTRA_IDS={e1:true,e2:true,e3:true};
-var state={people:[],assignments:{},holidays:{},customRules:[],customGlobalRules:[],rules:{uniqueDay:true,postNightLock:true,allowWeekendNightChain:true,lastExtraOnly:true,balancePrevMonth:true,rotateSameSlot:true}};
+var state={people:[],assignments:{},holidays:{},customRules:[],customGlobalRules:[],pdfNote:'',rules:{uniqueDay:true,postNightLock:true,allowWeekendNightChain:true,lastExtraOnly:true,balancePrevMonth:true,rotateSameSlot:true}};
 var editingGlobalRuleId=null,editingCustomRuleId=null;
 var loadedSnapshotNames={};
 function el(id){return document.getElementById(id)}
@@ -180,8 +186,8 @@ function slotActive(slot,d){
 function makeId(){return 'p_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7)}
 function defaultPeople(){var a=[];for(var i=1;i<=28;i++)a.push({id:'p'+i,name:'บุคลากร '+i});return a}
 function safeParse(s,fallback){try{return JSON.parse(s)}catch(e){return fallback}}
-function saveConfig(){localStorage.setItem('roster_config_v8',JSON.stringify({people:state.people,holidays:state.holidays,customRules:state.customRules,customGlobalRules:state.customGlobalRules,rules:state.rules}))}
-function loadConfig(){var c=safeParse(localStorage.getItem('roster_config_v8'),null)||safeParse(localStorage.getItem('roster_config_v7'),null);if(c){state.people=Array.isArray(c.people)&&c.people.length?c.people:defaultPeople();state.holidays=c.holidays||{};state.customRules=c.customRules||[];state.customGlobalRules=c.customGlobalRules||[];state.rules=Object.assign(state.rules,c.rules||{})}else state.people=defaultPeople()}
+function saveConfig(){state.pdfNote=el('pdfNote')?el('pdfNote').value:state.pdfNote;localStorage.setItem('roster_config_v8',JSON.stringify({people:state.people,holidays:state.holidays,customRules:state.customRules,customGlobalRules:state.customGlobalRules,pdfNote:state.pdfNote,rules:state.rules}))}
+function loadConfig(){var c=safeParse(localStorage.getItem('roster_config_v8'),null)||safeParse(localStorage.getItem('roster_config_v7'),null);if(c){state.people=Array.isArray(c.people)&&c.people.length?c.people:defaultPeople();state.holidays=c.holidays||{};state.customRules=c.customRules||[];state.customGlobalRules=c.customGlobalRules||[];state.pdfNote=c.pdfNote||'';state.rules=Object.assign(state.rules,c.rules||{})}else state.people=defaultPeople()}
 function scheduleStorageKey(k){return 'roster_month_v7_'+k}
 function getSavedMonth(k){return safeParse(localStorage.getItem(scheduleStorageKey(k)),null)}
 function saveMonth(silent){var data={version:14,key:currentKey(),year:gy(),month:cm(),savedAt:new Date().toISOString(),assignments:state.assignments,peopleSnapshot:state.people.map(function(p){return {id:p.id,name:p.name}}),holidaysSnapshot:Object.assign({},state.holidays),rulesSnapshot:Object.assign({},state.rules),customRulesSnapshot:state.customRules.slice(),customGlobalRulesSnapshot:state.customGlobalRules.slice()};localStorage.setItem(scheduleStorageKey(currentKey()),JSON.stringify(data));if(!silent)setStatus('บันทึกตารางเดือน '+MONTHS[cm()]+' '+py()+' แล้ว',true);renderHistoryInfo()}
@@ -254,33 +260,65 @@ function savePDF(){
  var sheet=document.querySelector('.sheet');
  if(!sheet){setStatus('ยังไม่มีตารางสำหรับบันทึก PDF',false);return}
  if(typeof html2canvas==='undefined'||!window.jspdf||!window.jspdf.jsPDF){setStatus('ไม่สามารถโหลดระบบ PDF ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่',false);return}
+ state.pdfNote=el('pdfNote')?el('pdfNote').value:state.pdfNote;saveConfig();
  setStatus('กำลังสร้างไฟล์ PDF แนวนอน 1 หน้า...',true);
+
+ // สร้างสำเนาตารางสำหรับ PDF โดยเฉพาะ เพื่อไม่ให้คอลัมน์วันที่แบบ sticky ไปทับ EXTRA3
  var clone=sheet.cloneNode(true);
- clone.style.minWidth='1900px';clone.style.width='1900px';clone.style.fontSize='10px';clone.style.tableLayout='fixed';clone.style.background='#fff';
+ clone.style.minWidth='0';clone.style.width='1600px';clone.style.fontSize='11.5px';clone.style.tableLayout='fixed';clone.style.background='#fff';clone.style.borderCollapse='collapse';
+ var caption=clone.querySelector('caption');
+ if(caption){caption.style.fontSize='18px';caption.style.fontWeight='800';caption.style.padding='10px 4px';caption.style.lineHeight='1.25'}
+ var allCells=clone.querySelectorAll('th,td');
+ for(var ci=0;ci<allCells.length;ci++){
+   allCells[ci].style.minWidth='0';allCells[ci].style.height='24px';allCells[ci].style.padding='2px 2px';allCells[ci].style.fontSize='11.5px';allCells[ci].style.lineHeight='1.15';allCells[ci].style.whiteSpace='nowrap';allCells[ci].style.overflow='hidden';allCells[ci].style.textOverflow='clip';
+ }
+ var headCells=clone.querySelectorAll('thead th');
+ for(ci=0;ci<headCells.length;ci++){headCells[ci].style.position='static';headCells[ci].style.fontSize='12px';headCells[ci].style.fontWeight='800';headCells[ci].style.padding='3px 2px'}
+ var dateCells=clone.querySelectorAll('.date');
+ for(ci=0;ci<dateCells.length;ci++){dateCells[ci].style.position='static';dateCells[ci].style.left='auto';dateCells[ci].style.width='66px';dateCells[ci].style.minWidth='66px';dateCells[ci].style.maxWidth='66px';dateCells[ci].style.fontSize='11.5px'}
  var selects=clone.querySelectorAll('select');
  for(var i=0;i<selects.length;i++){
    var sp=document.createElement('span');sp.textContent=selects[i].options[selects[i].selectedIndex]?selects[i].options[selects[i].selectedIndex].text:'';
-   sp.style.display='block';sp.style.width='100%';sp.style.textAlign='center';sp.style.fontSize='10px';
+   sp.style.display='block';sp.style.width='100%';sp.style.textAlign='center';sp.style.fontSize='11.5px';sp.style.lineHeight='1.1';sp.style.whiteSpace='nowrap';sp.style.overflow='hidden';
    selects[i].parentNode.replaceChild(sp,selects[i]);
  }
  var wrap=document.createElement('div');
- wrap.style.position='fixed';wrap.style.left='-10000px';wrap.style.top='0';wrap.style.width='1900px';wrap.style.background='#fff';wrap.style.padding='0';wrap.style.zIndex='-1';
+ wrap.style.position='fixed';wrap.style.left='-10000px';wrap.style.top='0';wrap.style.width='1600px';wrap.style.background='#fff';wrap.style.padding='0';wrap.style.zIndex='-1';
  wrap.appendChild(clone);document.body.appendChild(wrap);
- html2canvas(wrap,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:1900}).then(function(canvas){
+
+ // หมายเหตุแยกจากตาราง เพื่อวางชิดมุมซ้ายล่างของหน้า PDF โดยไม่เบียดตาราง
+ var noteWrap=document.createElement('div');
+ noteWrap.style.position='fixed';noteWrap.style.left='-10000px';noteWrap.style.top='0';noteWrap.style.width='1250px';noteWrap.style.background='#fff';noteWrap.style.padding='8px 0';noteWrap.style.fontFamily='-apple-system,BlinkMacSystemFont,"Noto Sans Thai",Tahoma,Arial,sans-serif';noteWrap.style.color='#111';
+ var noteTitle=document.createElement('div');noteTitle.textContent='หมายเหตุ';noteTitle.style.fontWeight='800';noteTitle.style.fontSize='18px';noteTitle.style.marginBottom='5px';
+ var noteText=document.createElement('div');noteText.textContent=(state.pdfNote||'').trim()||'-';noteText.style.fontSize='16px';noteText.style.lineHeight='1.35';noteText.style.whiteSpace='pre-wrap';noteText.style.wordBreak='break-word';
+ noteWrap.appendChild(noteTitle);noteWrap.appendChild(noteText);document.body.appendChild(noteWrap);
+
+ Promise.all([
+   html2canvas(wrap,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:1600}),
+   html2canvas(noteWrap,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:1250})
+ ]).then(function(canvases){
+   var canvas=canvases[0],noteCanvas=canvases[1];
    var jsPDF=window.jspdf.jsPDF;
    var pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true});
    var pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),margin=3;
-   var maxW=pw-margin*2,maxH=ph-margin*2;
+   var noteAreaH=20; // กันพื้นที่ท้ายหน้าสำหรับหมายเหตุ
+   var maxW=pw-margin*2,maxH=ph-margin*2-noteAreaH;
    var ratio=Math.min(maxW/canvas.width,maxH/canvas.height);
-   var w=canvas.width*ratio,h=canvas.height*ratio,x=(pw-w)/2,y=(ph-h)/2;
-   pdf.addImage(canvas.toDataURL('image/jpeg',0.96),'JPEG',x,y,w,h,undefined,'FAST');
+   var w=canvas.width*ratio,h=canvas.height*ratio,x=(pw-w)/2,y=margin;
+   pdf.addImage(canvas.toDataURL('image/jpeg',0.98),'JPEG',x,y,w,h,undefined,'FAST');
+
+   var noteMaxW=pw-margin*2;
+   var noteRatio=Math.min(noteMaxW/noteCanvas.width,16/noteCanvas.height);
+   var nw=noteCanvas.width*noteRatio,nh=noteCanvas.height*noteRatio;
+   pdf.addImage(noteCanvas.toDataURL('image/png'),'PNG',margin,ph-margin-nh,nw,nh,undefined,'FAST');
+
    var m=MONTHS[cm()]||String(cm()+1),filename='ตารางเวร_'+m+'_'+gy()+'.pdf';
    pdf.save(filename);
-   document.body.removeChild(wrap);setStatus('บันทึก PDF แนวนอน 1 หน้าเรียบร้อยแล้ว',true);
- }).catch(function(err){try{document.body.removeChild(wrap)}catch(e){}setStatus('สร้าง PDF ไม่สำเร็จ: '+(err&&err.message?err.message:err),false)});
+   document.body.removeChild(wrap);document.body.removeChild(noteWrap);setStatus('บันทึก PDF แนวนอน 1 หน้าเรียบร้อยแล้ว',true);
+ }).catch(function(err){try{document.body.removeChild(wrap)}catch(e){}try{document.body.removeChild(noteWrap)}catch(e){}setStatus('สร้าง PDF ไม่สำเร็จ: '+(err&&err.message?err.message:err),false)});
 }
-function bind(){el('runBtn').addEventListener('click',runSchedule);el('saveBtn').addEventListener('click',function(){saveMonth(false)});el('loadBtn').addEventListener('click',function(){loadMonth(false)});el('validateBtn').addEventListener('click',function(){validateSchedule(true)});el('printBtn').addEventListener('click',function(){window.print()});el('pdfBtn').addEventListener('click',savePDF);el('clearBtn').addEventListener('click',clearSchedule);el('addPersonBtn').addEventListener('click',addPerson);el('removePersonBtn').addEventListener('click',removePerson);el('addHolidayBtn').addEventListener('click',addHoliday);el('addGlobalRuleBtn').addEventListener('click',addGlobalRule);el('addCustomRuleBtn').addEventListener('click',addCustomRule);el('cancelCustomEditBtn').addEventListener('click',cancelCustomEdit);el('cancelGlobalEditBtn').addEventListener('click',cancelGlobalEdit);el('month').addEventListener('change',monthChanged);el('year').addEventListener('change',monthChanged)}
-function init(){buildMonths();loadConfig();var now=new Date();el('month').value=String(now.getMonth());el('year').value=String(now.getFullYear()+543);bind();buildNames();renderHolidays();renderRules();loadMonth(true);renderSheet();renderHistoryInfo();setStatus('ระบบพร้อมใช้งาน — ข้อมูลจะบันทึกในเครื่องนี้ และรันโดยอ้างอิงเดือนก่อนหน้า',true)}
+function bind(){el('runBtn').addEventListener('click',runSchedule);el('saveBtn').addEventListener('click',function(){saveMonth(false)});el('loadBtn').addEventListener('click',function(){loadMonth(false)});el('validateBtn').addEventListener('click',function(){validateSchedule(true)});el('printBtn').addEventListener('click',function(){window.print()});el('pdfBtn').addEventListener('click',savePDF);el('clearBtn').addEventListener('click',clearSchedule);el('addPersonBtn').addEventListener('click',addPerson);el('removePersonBtn').addEventListener('click',removePerson);el('addHolidayBtn').addEventListener('click',addHoliday);el('addGlobalRuleBtn').addEventListener('click',addGlobalRule);el('addCustomRuleBtn').addEventListener('click',addCustomRule);el('cancelCustomEditBtn').addEventListener('click',cancelCustomEdit);el('cancelGlobalEditBtn').addEventListener('click',cancelGlobalEdit);el('month').addEventListener('change',monthChanged);el('year').addEventListener('change',monthChanged);el('pdfNote').addEventListener('change',saveConfig);el('pdfNote').addEventListener('input',function(){state.pdfNote=this.value})}
+function init(){buildMonths();loadConfig();var now=new Date();el('month').value=String(now.getMonth());el('year').value=String(now.getFullYear()+543);el('pdfNote').value=state.pdfNote||'';bind();buildNames();renderHolidays();renderRules();loadMonth(true);renderSheet();renderHistoryInfo();setStatus('ระบบพร้อมใช้งาน — ข้อมูลจะบันทึกในเครื่องนี้ และรันโดยอ้างอิงเดือนก่อนหน้า',true)}
 window.addEventListener('error',function(e){setStatus('JavaScript error: '+e.message,false)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
