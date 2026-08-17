@@ -190,7 +190,7 @@ function saveConfig(){state.pdfNote=el('pdfNote')?el('pdfNote').value:state.pdfN
 function loadConfig(){var c=safeParse(localStorage.getItem('roster_config_v8'),null)||safeParse(localStorage.getItem('roster_config_v7'),null);if(c){state.people=Array.isArray(c.people)&&c.people.length?c.people:defaultPeople();state.holidays=c.holidays||{};state.customRules=c.customRules||[];state.customGlobalRules=c.customGlobalRules||[];state.pdfNote=c.pdfNote||'';state.rules=Object.assign(state.rules,c.rules||{})}else state.people=defaultPeople()}
 function scheduleStorageKey(k){return 'roster_month_v7_'+k}
 function getSavedMonth(k){return safeParse(localStorage.getItem(scheduleStorageKey(k)),null)}
-function saveMonth(silent){var data={version:14,key:currentKey(),year:gy(),month:cm(),savedAt:new Date().toISOString(),assignments:state.assignments,peopleSnapshot:state.people.map(function(p){return {id:p.id,name:p.name}}),holidaysSnapshot:Object.assign({},state.holidays),rulesSnapshot:Object.assign({},state.rules),customRulesSnapshot:state.customRules.slice(),customGlobalRulesSnapshot:state.customGlobalRules.slice()};localStorage.setItem(scheduleStorageKey(currentKey()),JSON.stringify(data));if(!silent)setStatus('บันทึกตารางเดือน '+MONTHS[cm()]+' '+py()+' แล้ว',true);renderHistoryInfo()}
+function saveMonth(silent){var data={version:16,key:currentKey(),year:gy(),month:cm(),savedAt:new Date().toISOString(),assignments:state.assignments,peopleSnapshot:state.people.map(function(p){return {id:p.id,name:p.name}}),holidaysSnapshot:Object.assign({},state.holidays),rulesSnapshot:Object.assign({},state.rules),customRulesSnapshot:state.customRules.slice(),customGlobalRulesSnapshot:state.customGlobalRules.slice()};localStorage.setItem(scheduleStorageKey(currentKey()),JSON.stringify(data));if(!silent)setStatus('บันทึกตารางเดือน '+MONTHS[cm()]+' '+py()+' แล้ว',true);renderHistoryInfo()}
 function loadMonth(silent){var data=getSavedMonth(currentKey());state.assignments={};loadedSnapshotNames={};if(data){state.assignments=data.assignments||{};(data.peopleSnapshot||[]).forEach(function(p){loadedSnapshotNames[p.id]=p.name});if(!silent)setStatus('เปิดตารางที่บันทึกของเดือน '+MONTHS[cm()]+' '+py()+' แล้ว',true)}else if(!silent)setStatus('เดือนนี้ยังไม่มีตารางที่บันทึก',false);renderSheet();renderHistoryInfo()}
 function renderHistoryInfo(){var cur=getSavedMonth(currentKey()),prev=getSavedMonth(prevKey());el('historyInfo').innerHTML='เดือนนี้: <b>'+(cur?'มีข้อมูลบันทึก':'ยังไม่บันทึก')+'</b> &nbsp;|&nbsp; เดือนก่อนหน้า ('+prevKey()+'): <b>'+(prev?'พบข้อมูลสำหรับอ้างอิง':'ไม่พบข้อมูล')+'</b>'}
 function personName(id){for(var i=0;i<state.people.length;i++)if(state.people[i].id===id)return state.people[i].name;return loadedSnapshotNames[id]||id}
@@ -270,12 +270,19 @@ function savePDF(){
  if(caption){caption.style.fontSize='18px';caption.style.fontWeight='800';caption.style.padding='10px 4px';caption.style.lineHeight='1.25'}
  var allCells=clone.querySelectorAll('th,td');
  for(var ci=0;ci<allCells.length;ci++){
-   allCells[ci].style.minWidth='0';allCells[ci].style.height='24px';allCells[ci].style.padding='2px 2px';allCells[ci].style.fontSize='11.5px';allCells[ci].style.lineHeight='1.15';allCells[ci].style.whiteSpace='nowrap';allCells[ci].style.overflow='hidden';allCells[ci].style.textOverflow='clip';
+   allCells[ci].style.minWidth='0';allCells[ci].style.height='28px';allCells[ci].style.padding='2px 2px';allCells[ci].style.fontSize='11.5px';allCells[ci].style.lineHeight='1.15';allCells[ci].style.whiteSpace='nowrap';allCells[ci].style.overflow='hidden';allCells[ci].style.textOverflow='clip';
  }
  var headCells=clone.querySelectorAll('thead th');
- for(ci=0;ci<headCells.length;ci++){headCells[ci].style.position='static';headCells[ci].style.fontSize='12px';headCells[ci].style.fontWeight='800';headCells[ci].style.padding='3px 2px'}
+ for(ci=0;ci<headCells.length;ci++){headCells[ci].style.position='static';headCells[ci].style.fontSize='12px';headCells[ci].style.fontWeight='800';headCells[ci].style.padding='3px 2px';headCells[ci].style.background='#e7e7ea';headCells[ci].style.color='#111'}
  var dateCells=clone.querySelectorAll('.date');
  for(ci=0;ci<dateCells.length;ci++){dateCells[ci].style.position='static';dateCells[ci].style.left='auto';dateCells[ci].style.width='66px';dateCells[ci].style.minWidth='66px';dateCells[ci].style.maxWidth='66px';dateCells[ci].style.fontSize='11.5px'}
+ // ใน PDF ระบายสีเฉพาะหัวตาราง และทั้งแถวของวันเสาร์/อาทิตย์/นักขัตฤกษ์เท่านั้น
+ var bodyRows=clone.querySelectorAll('tbody tr');
+ for(ci=0;ci<bodyRows.length;ci++){
+   var row=bodyRows[ci],cells=row.querySelectorAll('td');
+   var shade=row.classList.contains('weekend')||row.classList.contains('holiday');
+   for(var cj=0;cj<cells.length;cj++){cells[cj].style.background=shade?'#e6e6e6':'#ffffff';cells[cj].style.color='#111'}
+ }
  var selects=clone.querySelectorAll('select');
  for(var i=0;i<selects.length;i++){
    var sp=document.createElement('span');sp.textContent=selects[i].options[selects[i].selectedIndex]?selects[i].options[selects[i].selectedIndex].text:'';
